@@ -208,8 +208,16 @@ export class Game {
 
   _recalculateBeam() {
     if (!this.currentLevel) return;
-    const { emitter, mirrors, walls, receivers } = this.currentLevel;
-    this.beamResult = traceSunlight(emitter, mirrors, walls, receivers);
+    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces } = this.currentLevel;
+    this.beamResult = traceSunlight(
+      emitter,
+      mirrors,
+      walls,
+      receivers,
+      rayCount ?? 5,
+      spreadWidth ?? 20,
+      maxBounces ?? 6
+    );
 
     let newlyActivated = 0;
     for (let i = 0; i < receivers.length; i++) {

@@ -1,14 +1,21 @@
 import { level1 } from '../../levels/level1.js';
 import { level2 } from '../../levels/level2.js';
+import { level3 } from '../../levels/level3.js';
+import { level4 } from '../../levels/level4.js';
+import { level5 } from '../../levels/level5.js';
 
 /**
- * Manages level definitions and deep-clones level data on load
+ * Manages the 5 playable level definitions and deep-clones level data on load
  * so resets always restore the original state.
  */
 export class LevelManager {
   constructor() {
-    this.levels = [level1, level2];
+    this.levels = [level1, level2, level3, level4, level5];
     this.currentIndex = 0;
+  }
+
+  get totalLevels() {
+    return this.levels.length;
   }
 
   getLevel(index) {
