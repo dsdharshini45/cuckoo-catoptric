@@ -110,22 +110,43 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawTarget(target, isLit) {
+  drawReceivers(receivers) {
     const ctx = this.ctx;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
-    ctx.fillStyle = isLit ? 'rgba(72, 187, 120, 0.28)' : 'rgba(240, 180, 41, 0.14)';
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = isLit ? '#48bb78' : '#d4a359';
-    ctx.stroke();
+    const t = this.environment.time;
 
-    ctx.beginPath();
-    ctx.arc(target.x, target.y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = isLit ? '#48bb78' : '#f0b429';
-    ctx.fill();
-    ctx.restore();
+    for (const r of receivers) {
+      const isLit = Boolean(r.active);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+
+      ctx.save();
+      if (isLit) {
+        // Expanding success halo
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius + 8 + pulse * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(72, 187, 120, ${0.45 - pulse * 0.25})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.shadowColor = '#48bb78';
+        ctx.shadowBlur = 16;
+      }
+
+      // Outer solar receiver ring
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.fillStyle = isLit ? 'rgba(72, 187, 120, 0.32)' : 'rgba(240, 180, 41, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = isLit ? '#48bb78' : '#d4a359';
+      ctx.stroke();
+
+      // Inner core
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, isLit ? 8 + pulse * 2 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = isLit ? '#68d391' : '#f0b429';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   drawBeam(rays) {

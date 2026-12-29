@@ -1,7 +1,9 @@
 export const level1 = {
   name: 'The Morning Chime',
   emitter: { x: 140, y: 270, angle: 0 },
-  target: { x: 480, y: 110, radius: 22 },
+  receivers: [
+    { x: 480, y: 110, radius: 22 },
+  ],
   mirrors: [
     { x: 480, y: 270, length: 130, angle: -0.45, type: 'parabolic', curvature: 0.004 },
   ],

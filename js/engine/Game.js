@@ -36,7 +36,7 @@ export class Game {
     this.isDraggingMirror = false;
     this._lastPointerAngle = 0;
     this.tiltSpeed = 1.8; // radians per second for keyboard tilting
-    this.beamResult = { rays: [], hitTarget: false };
+    this.beamResult = { rays: [], hitReceiverIndices: new Set(), allReceiversHit: false };
 
     this._lastTime = 0;
     this._rafId = null;
@@ -139,7 +139,7 @@ export class Game {
     this.input.onPointerUp(() => {
       if (this.isDraggingMirror) {
         this.isDraggingMirror = false;
-        if (this.beamResult.hitTarget && this.state === GameState.PLAYING) {
+        if (this.beamResult.allReceiversHit && this.state === GameState.PLAYING) {
           this.setState(GameState.LEVEL_COMPLETE);
         }
       }
@@ -186,8 +186,11 @@ export class Game {
 
   _recalculateBeam() {
     if (!this.currentLevel) return;
-    const { emitter, mirrors, walls, target } = this.currentLevel;
-    this.beamResult = traceSunlight(emitter, mirrors, walls, target);
+    const { emitter, mirrors, walls, receivers } = this.currentLevel;
+    this.beamResult = traceSunlight(emitter, mirrors, walls, receivers);
+    for (let i = 0; i < receivers.length; i++) {
+      receivers[i].active = this.beamResult.hitReceiverIndices.has(i);
+    }
   }
 
   _loop(timestamp) {
@@ -210,7 +213,7 @@ export class Game {
 
       if (dir !== 0) {
         this._setMirrorAngle(this.selectedMirror, this.selectedMirror.angle + dir * this.tiltSpeed * dt);
-        if (this.beamResult.hitTarget) {
+        if (this.beamResult.allReceiversHit) {
           this.setState(GameState.LEVEL_COMPLETE);
         }
       }
@@ -221,11 +224,11 @@ export class Game {
     this.renderer.clear();
     if (!this.currentLevel) return;
 
-    const { emitter, mirrors, walls, target } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers } = this.currentLevel;
     this.renderer.drawWalls(walls);
     this.renderer.drawBeam(this.beamResult.rays);
-    this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.hitTarget);
+    this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.allReceiversHit);
     this.renderer.drawEmitter(emitter);
-    this.renderer.drawTarget(target, this.beamResult.hitTarget);
+    this.renderer.drawReceivers(receivers);
   }
 }

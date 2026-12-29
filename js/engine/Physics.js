@@ -99,42 +99,50 @@ export function getReflectorSegments(mirror) {
 }
 
 /**
- * Traces a single ray through reflectors, walls, and target.
+ * Traces a single ray through reflectors, walls, and solar receivers.
+ * Requires at least one reflection (bounce > 0) to activate a receiver,
+ * preventing false detection from direct unreflected sunlight.
  */
-function traceSingleRay(ox, oy, angle, reflectorSegments, walls, target, maxBounces) {
+function traceSingleRay(ox, oy, angle, reflectorSegments, walls, receivers, maxBounces) {
   const points = [{ x: ox, y: oy }];
   let px = ox;
   let py = oy;
   let dx = Math.cos(angle);
   let dy = Math.sin(angle);
-  let hitTarget = false;
+  const hitReceiverIndices = new Set();
 
   for (let bounce = 0; bounce < maxBounces; bounce++) {
-    let closest = { t: 2000, type: 'none', x: px + dx * 2000, y: py + dy * 2000 };
+    let closest = { t: 2000, type: 'none', x: px + dx * 2000, y: py + dy * 2000, index: -1 };
 
-    const targetHit = intersectRayCircle(px, py, dx, dy, target.x, target.y, target.radius);
-    if (targetHit && targetHit.t < closest.t) {
-      closest = { ...targetHit, type: 'target' };
+    // Only allow receiver activation from reflected sunlight (bounce > 0)
+    if (bounce > 0) {
+      for (let i = 0; i < receivers.length; i++) {
+        const r = receivers[i];
+        const hit = intersectRayCircle(px, py, dx, dy, r.x, r.y, r.radius);
+        if (hit && hit.t < closest.t) {
+          closest = { ...hit, type: 'receiver', index: i };
+        }
+      }
     }
 
     for (const wall of walls) {
       const hit = intersectRaySegment(px, py, dx, dy, wall.x1, wall.y1, wall.x2, wall.y2);
       if (hit && hit.t < closest.t) {
-        closest = { ...hit, type: 'wall' };
+        closest = { ...hit, type: 'wall', index: -1 };
       }
     }
 
     for (const seg of reflectorSegments) {
       const hit = intersectRaySegment(px, py, dx, dy, seg.x1, seg.y1, seg.x2, seg.y2);
       if (hit && hit.t < closest.t) {
-        closest = { ...hit, type: 'mirror' };
+        closest = { ...hit, type: 'mirror', index: -1 };
       }
     }
 
     points.push({ x: closest.x, y: closest.y });
 
-    if (closest.type === 'target') {
-      hitTarget = true;
+    if (closest.type === 'receiver') {
+      hitReceiverIndices.add(closest.index);
       break;
     }
 
@@ -150,14 +158,14 @@ function traceSingleRay(ox, oy, angle, reflectorSegments, walls, target, maxBoun
     py = closest.y + closest.ny * 0.5;
   }
 
-  return { points, hitTarget };
+  return { points, hitReceiverIndices };
 }
 
 /**
  * Traces a bundle of realistic 2D sunlight rays from the emitter.
  * Pre-computes reflector segments once per call for optimal performance.
  */
-export function traceSunlight(emitter, mirrors, walls, target, rayCount = 5, spreadWidth = 20, maxBounces = 6) {
+export function traceSunlight(emitter, mirrors, walls, receivers, rayCount = 5, spreadWidth = 20, maxBounces = 6) {
   const reflectorSegments = [];
   for (const m of mirrors) {
     reflectorSegments.push(...getReflectorSegments(m));
@@ -166,16 +174,19 @@ export function traceSunlight(emitter, mirrors, walls, target, rayCount = 5, spr
   const perpX = -Math.sin(emitter.angle);
   const perpY = Math.cos(emitter.angle);
   const rays = [];
-  let anyHit = false;
+  const hitReceiverIndices = new Set();
 
   for (let i = 0; i < rayCount; i++) {
     const offset = rayCount === 1 ? 0 : ((i / (rayCount - 1)) - 0.5) * spreadWidth;
     const ox = emitter.x + perpX * offset;
     const oy = emitter.y + perpY * offset;
-    const res = traceSingleRay(ox, oy, emitter.angle, reflectorSegments, walls, target, maxBounces);
+    const res = traceSingleRay(ox, oy, emitter.angle, reflectorSegments, walls, receivers, maxBounces);
     rays.push(res.points);
-    if (res.hitTarget) anyHit = true;
+    for (const idx of res.hitReceiverIndices) {
+      hitReceiverIndices.add(idx);
+    }
   }
 
-  return { rays, hitTarget: anyHit };
+  const allReceiversHit = receivers.length > 0 && hitReceiverIndices.size === receivers.length;
+  return { rays, hitReceiverIndices, allReceiversHit };
 }
