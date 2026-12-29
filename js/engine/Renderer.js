@@ -15,10 +15,54 @@ export class Renderer {
     this.width = width;
     this.height = height;
     this.environment = new Environment(width, height);
+    this.particles = [];
+  }
+
+  spawnActivationBurst(x, y) {
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+      const speed = 55 + Math.random() * 65;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.65,
+        maxLife: 0.65,
+        r: 2 + Math.random() * 2,
+      });
+    }
+    if (this.particles.length > 80) {
+      this.particles.splice(0, this.particles.length - 80);
+    }
   }
 
   update(dt) {
     this.environment.update(dt);
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+  }
+
+  drawParticles() {
+    if (this.particles.length === 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    for (const p of this.particles) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = `rgba(104, 211, 145, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   clear() {

@@ -276,6 +276,7 @@ export class Game {
       if (isHit && !receivers[i].rewarded) {
         receivers[i].rewarded = true;
         newlyActivated += 1;
+        this.renderer.spawnActivationBurst(receivers[i].x, receivers[i].y);
       }
       receivers[i].active = isHit;
     }
@@ -413,5 +414,6 @@ export class Game {
     this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.allReceiversHit);
     this.renderer.drawEmitter(emitter);
     this.renderer.drawReceivers(receivers);
+    this.renderer.drawParticles();
   }
 }
