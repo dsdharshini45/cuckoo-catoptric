@@ -34,6 +34,7 @@ export class Game {
     this.currentLevel = null;
     this.selectedMirror = null;
     this.isDraggingMirror = false;
+    this._lastPointerAngle = 0;
     this.tiltSpeed = 1.8; // radians per second for keyboard tilting
     this.beamResult = { rays: [], hitTarget: false };
 
@@ -120,13 +121,19 @@ export class Game {
       if (hit) {
         this.selectedMirror = hit;
         this.isDraggingMirror = true;
+        this._lastPointerAngle = Math.atan2(y - hit.y, x - hit.x);
       }
     });
 
     this.input.onPointerMove((x, y) => {
       if (this.state !== GameState.PLAYING || !this.isDraggingMirror || !this.selectedMirror) return;
-      const rawAngle = Math.atan2(y - this.selectedMirror.y, x - this.selectedMirror.x);
-      this._setMirrorAngle(this.selectedMirror, rawAngle);
+      const currentAngle = Math.atan2(y - this.selectedMirror.y, x - this.selectedMirror.x);
+      let delta = currentAngle - this._lastPointerAngle;
+      // Unwrap delta across +-PI to prevent uncontrolled jumps
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      this._lastPointerAngle = currentAngle;
+      this._setMirrorAngle(this.selectedMirror, this.selectedMirror.angle + delta);
     });
 
     this.input.onPointerUp(() => {
@@ -217,7 +224,7 @@ export class Game {
     const { emitter, mirrors, walls, target } = this.currentLevel;
     this.renderer.drawWalls(walls);
     this.renderer.drawBeam(this.beamResult.rays);
-    this.renderer.drawMirrors(mirrors, this.selectedMirror);
+    this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.hitTarget);
     this.renderer.drawEmitter(emitter);
     this.renderer.drawTarget(target, this.beamResult.hitTarget);
   }

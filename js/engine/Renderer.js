@@ -45,18 +45,24 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawMirrors(mirrors, selectedMirror) {
+  drawMirrors(mirrors, selectedMirror, isAligned = false) {
     const ctx = this.ctx;
     for (const m of mirrors) {
       const segs = getReflectorSegments(m);
+      const isSelected = m === selectedMirror;
 
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
+      if (isAligned) {
+        ctx.shadowColor = '#48bb78';
+        ctx.shadowBlur = 12;
+      }
+
       // Brass backing
-      ctx.strokeStyle = m === selectedMirror ? '#f7c948' : '#b08446';
-      ctx.lineWidth = m === selectedMirror ? 9 : 7;
+      ctx.strokeStyle = isAligned ? '#48bb78' : isSelected ? '#f7c948' : '#b08446';
+      ctx.lineWidth = isSelected ? 9 : 7;
       ctx.beginPath();
       ctx.moveTo(segs[0].x1, segs[0].y1);
       for (const s of segs) ctx.lineTo(s.x2, s.y2);
@@ -71,7 +77,7 @@ export class Renderer {
       ctx.stroke();
 
       // Brass pivot handle
-      ctx.fillStyle = m === selectedMirror ? '#f7c948' : '#d4a359';
+      ctx.fillStyle = isAligned ? '#48bb78' : isSelected ? '#f7c948' : '#d4a359';
       ctx.beginPath();
       ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
       ctx.fill();

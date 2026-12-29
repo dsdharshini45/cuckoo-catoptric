@@ -145,8 +145,9 @@ function traceSingleRay(ox, oy, angle, reflectorSegments, walls, target, maxBoun
     const dot = dx * closest.nx + dy * closest.ny;
     dx = dx - 2 * dot * closest.nx;
     dy = dy - 2 * dot * closest.ny;
-    px = closest.x;
-    py = closest.y;
+    // Offset slightly along normal to prevent self-intersection on next bounce
+    px = closest.x + closest.nx * 0.5;
+    py = closest.y + closest.ny * 0.5;
   }
 
   return { points, hitTarget };
