@@ -1,13 +1,11 @@
 /**
- * 2D raycasting and reflection math for catoptric (mirror) mechanics.
+ * 2D raycasting and reflection math for catoptric (flat & parabolic mirror) mechanics.
  */
 
 const EPSILON = 1e-4;
 
 /**
  * Computes ray-segment intersection.
- * Ray: P + t * D (t >= 0)
- * Segment: A to B
  * @returns {{ t: number, x: number, y: number, nx: number, ny: number } | null}
  */
 export function intersectRaySegment(px, py, dx, dy, ax, ay, bx, by) {
@@ -63,26 +61,62 @@ export function intersectRayCircle(px, py, dx, dy, cx, cy, r) {
 }
 
 /**
- * Traces a light beam through mirrors, walls, and targets.
+ * Generates line segments for a flat or parabolic reflector.
+ * Parabolic curve in local space: y = curvature * x^2
  */
-export function traceBeam(emitter, mirrors, walls, target, maxBounces = 8) {
-  const points = [{ x: emitter.x, y: emitter.y }];
-  let px = emitter.x;
-  let py = emitter.y;
-  let dx = Math.cos(emitter.angle);
-  let dy = Math.sin(emitter.angle);
+export function getReflectorSegments(mirror) {
+  const half = mirror.length / 2;
+  const cos = Math.cos(mirror.angle);
+  const sin = Math.sin(mirror.angle);
+
+  if (mirror.type !== 'parabolic') {
+    return [{
+      x1: mirror.x - cos * half,
+      y1: mirror.y - sin * half,
+      x2: mirror.x + cos * half,
+      y2: mirror.y + sin * half,
+    }];
+  }
+
+  const segments = [];
+  const steps = 12;
+  const k = mirror.curvature ?? 0.0045;
+
+  const toWorld = (lx, ly) => ({
+    x: mirror.x + lx * cos - ly * sin,
+    y: mirror.y + lx * sin + ly * cos,
+  });
+
+  let prev = toWorld(-half, k * half * half);
+  for (let i = 1; i <= steps; i++) {
+    const lx = -half + (mirror.length * i) / steps;
+    const ly = k * lx * lx;
+    const curr = toWorld(lx, ly);
+    segments.push({ x1: prev.x, y1: prev.y, x2: curr.x, y2: curr.y });
+    prev = curr;
+  }
+  return segments;
+}
+
+/**
+ * Traces a single ray through reflectors, walls, and target.
+ */
+function traceSingleRay(ox, oy, angle, reflectorSegments, walls, target, maxBounces) {
+  const points = [{ x: ox, y: oy }];
+  let px = ox;
+  let py = oy;
+  let dx = Math.cos(angle);
+  let dy = Math.sin(angle);
   let hitTarget = false;
 
   for (let bounce = 0; bounce < maxBounces; bounce++) {
     let closest = { t: 2000, type: 'none', x: px + dx * 2000, y: py + dy * 2000 };
 
-    // Check target
     const targetHit = intersectRayCircle(px, py, dx, dy, target.x, target.y, target.radius);
     if (targetHit && targetHit.t < closest.t) {
       closest = { ...targetHit, type: 'target' };
     }
 
-    // Check walls
     for (const wall of walls) {
       const hit = intersectRaySegment(px, py, dx, dy, wall.x1, wall.y1, wall.x2, wall.y2);
       if (hit && hit.t < closest.t) {
@@ -90,17 +124,8 @@ export function traceBeam(emitter, mirrors, walls, target, maxBounces = 8) {
       }
     }
 
-    // Check mirrors
-    for (const mirror of mirrors) {
-      const half = mirror.length / 2;
-      const cos = Math.cos(mirror.angle);
-      const sin = Math.sin(mirror.angle);
-      const x1 = mirror.x - cos * half;
-      const y1 = mirror.y - sin * half;
-      const x2 = mirror.x + cos * half;
-      const y2 = mirror.y + sin * half;
-
-      const hit = intersectRaySegment(px, py, dx, dy, x1, y1, x2, y2);
+    for (const seg of reflectorSegments) {
+      const hit = intersectRaySegment(px, py, dx, dy, seg.x1, seg.y1, seg.x2, seg.y2);
       if (hit && hit.t < closest.t) {
         closest = { ...hit, type: 'mirror' };
       }
@@ -117,7 +142,6 @@ export function traceBeam(emitter, mirrors, walls, target, maxBounces = 8) {
       break;
     }
 
-    // Reflect direction: D' = D - 2(D·N)N
     const dot = dx * closest.nx + dy * closest.ny;
     dx = dx - 2 * dot * closest.nx;
     dy = dy - 2 * dot * closest.ny;
@@ -126,4 +150,31 @@ export function traceBeam(emitter, mirrors, walls, target, maxBounces = 8) {
   }
 
   return { points, hitTarget };
+}
+
+/**
+ * Traces a bundle of realistic 2D sunlight rays from the emitter.
+ * Pre-computes reflector segments once per call for optimal performance.
+ */
+export function traceSunlight(emitter, mirrors, walls, target, rayCount = 5, spreadWidth = 20, maxBounces = 6) {
+  const reflectorSegments = [];
+  for (const m of mirrors) {
+    reflectorSegments.push(...getReflectorSegments(m));
+  }
+
+  const perpX = -Math.sin(emitter.angle);
+  const perpY = Math.cos(emitter.angle);
+  const rays = [];
+  let anyHit = false;
+
+  for (let i = 0; i < rayCount; i++) {
+    const offset = rayCount === 1 ? 0 : ((i / (rayCount - 1)) - 0.5) * spreadWidth;
+    const ox = emitter.x + perpX * offset;
+    const oy = emitter.y + perpY * offset;
+    const res = traceSingleRay(ox, oy, emitter.angle, reflectorSegments, walls, target, maxBounces);
+    rays.push(res.points);
+    if (res.hitTarget) anyHit = true;
+  }
+
+  return { rays, hitTarget: anyHit };
 }

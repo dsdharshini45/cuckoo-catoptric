@@ -1,6 +1,6 @@
 import { Input } from './Input.js';
 import { Renderer } from './Renderer.js';
-import { traceBeam } from './Physics.js';
+import { traceSunlight } from './Physics.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -35,7 +35,7 @@ export class Game {
     this.selectedMirror = null;
     this.isDraggingMirror = false;
     this.tiltSpeed = 1.8; // radians per second for keyboard tilting
-    this.beamResult = { points: [], hitTarget: false };
+    this.beamResult = { rays: [], hitTarget: false };
 
     this._lastTime = 0;
     this._rafId = null;
@@ -180,7 +180,7 @@ export class Game {
   _recalculateBeam() {
     if (!this.currentLevel) return;
     const { emitter, mirrors, walls, target } = this.currentLevel;
-    this.beamResult = traceBeam(emitter, mirrors, walls, target);
+    this.beamResult = traceSunlight(emitter, mirrors, walls, target);
   }
 
   _loop(timestamp) {
@@ -216,7 +216,7 @@ export class Game {
 
     const { emitter, mirrors, walls, target } = this.currentLevel;
     this.renderer.drawWalls(walls);
-    this.renderer.drawBeam(this.beamResult.points);
+    this.renderer.drawBeam(this.beamResult.rays);
     this.renderer.drawMirrors(mirrors, this.selectedMirror);
     this.renderer.drawEmitter(emitter);
     this.renderer.drawTarget(target, this.beamResult.hitTarget);

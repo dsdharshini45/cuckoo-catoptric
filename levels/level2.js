@@ -3,8 +3,8 @@ export const level2 = {
   emitter: { x: 120, y: 420, angle: -Math.PI / 4 },
   target: { x: 820, y: 400, radius: 22 },
   mirrors: [
-    { x: 340, y: 200, length: 110, angle: 0.1 },
-    { x: 700, y: 200, length: 110, angle: -0.6 },
+    { x: 340, y: 200, length: 120, angle: 0.1, type: 'parabolic', curvature: 0.0045 },
+    { x: 700, y: 200, length: 120, angle: -0.6, type: 'parabolic', curvature: -0.0035 },
   ],
   walls: [
     { x1: 520, y1: 280, x2: 520, y2: 490 },

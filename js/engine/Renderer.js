@@ -1,4 +1,5 @@
 import { Environment } from './Environment.js';
+import { getReflectorSegments } from './Physics.js';
 
 /**
  * Renders the 2D game world onto the HTML5 Canvas.
@@ -47,30 +48,26 @@ export class Renderer {
   drawMirrors(mirrors, selectedMirror) {
     const ctx = this.ctx;
     for (const m of mirrors) {
-      const half = m.length / 2;
-      const cos = Math.cos(m.angle);
-      const sin = Math.sin(m.angle);
-      const x1 = m.x - cos * half;
-      const y1 = m.y - sin * half;
-      const x2 = m.x + cos * half;
-      const y2 = m.y + sin * half;
+      const segs = getReflectorSegments(m);
 
       ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
       // Brass backing
       ctx.strokeStyle = m === selectedMirror ? '#f7c948' : '#b08446';
       ctx.lineWidth = m === selectedMirror ? 9 : 7;
-      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(segs[0].x1, segs[0].y1);
+      for (const s of segs) ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
 
       // Reflective glass edge
       ctx.strokeStyle = '#bae6fd';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(segs[0].x1, segs[0].y1);
+      for (const s of segs) ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
 
       // Brass pivot handle
@@ -125,19 +122,34 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawBeam(points) {
-    if (points.length < 2) return;
+  drawBeam(rays) {
+    if (!rays || rays.length === 0) return;
     const ctx = this.ctx;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 214, 102, 0.9)';
-    ctx.lineWidth = 3.5;
-    ctx.shadowColor = '#f0b429';
-    ctx.shadowBlur = 14;
+    const pulse = 0.75 + 0.2 * Math.sin(this.environment.time * 4);
 
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Soft outer sunlight glow (batched)
+    ctx.strokeStyle = `rgba(240, 180, 41, ${0.22 * pulse})`;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i].x, points[i].y);
+    for (const points of rays) {
+      if (points.length < 2) continue;
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.stroke();
+
+    // Crisp inner sunlight rays (batched)
+    ctx.strokeStyle = `rgba(255, 228, 132, ${0.85 * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const points of rays) {
+      if (points.length < 2) continue;
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
     }
     ctx.stroke();
     ctx.restore();
