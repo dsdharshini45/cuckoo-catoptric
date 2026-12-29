@@ -170,8 +170,8 @@ export class Game {
     this._rafId = requestAnimationFrame((t) => this._loop(t));
   }
 
-  _update(_dt) {
-    // Reserved for animations, timers, and future entity updates
+  _update(dt) {
+    this.renderer.update(dt);
   }
 
   _render() {
