@@ -1,6 +1,7 @@
 /**
  * Handles keyboard and pointer input, translating pointer coordinates
  * into logical canvas space (960x540).
+ * Prevents stuck keys/pointers on window blur, visibility change, or pointercancel.
  */
 export class Input {
   /**
@@ -23,24 +24,51 @@ export class Input {
     this._bindEvents();
   }
 
+  /**
+   * @param {string} code
+   * @returns {boolean}
+   */
+  isKeyDown(code) {
+    return this.keys.has(code);
+  }
+
   _toLogicalCoords(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+      return { x: 0, y: 0 };
+    }
     const scaleX = this.logicalWidth / rect.width;
     const scaleY = this.logicalHeight / rect.height;
     return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY,
+      x: Math.max(0, Math.min(this.logicalWidth, (clientX - rect.left) * scaleX)),
+      y: Math.max(0, Math.min(this.logicalHeight, (clientY - rect.top) * scaleY)),
     };
+  }
+
+  _releaseAllInputs() {
+    this.keys.clear();
+    if (this.pointer.isDown) {
+      this.pointer.isDown = false;
+      for (const cb of this.onPointerUpCallbacks) cb(this.pointer.x, this.pointer.y, null);
+    }
   }
 
   _bindEvents() {
     window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) {
+        e.preventDefault();
+      }
       this.keys.add(e.code);
       for (const cb of this.onKeyDownCallbacks) cb(e.code, e);
     });
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => this._releaseAllInputs());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this._releaseAllInputs();
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
@@ -58,12 +86,15 @@ export class Input {
       for (const cb of this.onPointerMoveCallbacks) cb(pos.x, pos.y, e);
     });
 
-    window.addEventListener('pointerup', (e) => {
+    const handlePointerEnd = (e) => {
       if (!this.pointer.isDown) return;
       const pos = this._toLogicalCoords(e.clientX, e.clientY);
       this.pointer.isDown = false;
       for (const cb of this.onPointerUpCallbacks) cb(pos.x, pos.y, e);
-    });
+    };
+
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
   }
 
   onPointerDown(cb) {

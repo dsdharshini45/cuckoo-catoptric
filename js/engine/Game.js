@@ -33,6 +33,8 @@ export class Game {
     this.state = GameState.MENU;
     this.currentLevel = null;
     this.selectedMirror = null;
+    this.isDraggingMirror = false;
+    this.tiltSpeed = 1.8; // radians per second for keyboard tilting
     this.beamResult = { points: [], hitTarget: false };
 
     this._lastTime = 0;
@@ -50,7 +52,8 @@ export class Game {
 
   loadLevel(index) {
     this.currentLevel = this.levelManager.getLevel(index);
-    this.selectedMirror = null;
+    this.selectedMirror = this.currentLevel.mirrors[0] || null;
+    this.isDraggingMirror = false;
     this.ui.levelIndicator.textContent = `Level ${index + 1}: ${this.currentLevel.name}`;
     this._recalculateBeam();
   }
@@ -113,18 +116,22 @@ export class Game {
   _bindInput() {
     this.input.onPointerDown((x, y) => {
       if (this.state !== GameState.PLAYING || !this.currentLevel) return;
-      this.selectedMirror = this._findNearestMirror(x, y, 60);
+      const hit = this._findNearestMirror(x, y, 60);
+      if (hit) {
+        this.selectedMirror = hit;
+        this.isDraggingMirror = true;
+      }
     });
 
     this.input.onPointerMove((x, y) => {
-      if (this.state !== GameState.PLAYING || !this.selectedMirror) return;
-      this.selectedMirror.angle = Math.atan2(y - this.selectedMirror.y, x - this.selectedMirror.x);
-      this._recalculateBeam();
+      if (this.state !== GameState.PLAYING || !this.isDraggingMirror || !this.selectedMirror) return;
+      const rawAngle = Math.atan2(y - this.selectedMirror.y, x - this.selectedMirror.x);
+      this._setMirrorAngle(this.selectedMirror, rawAngle);
     });
 
     this.input.onPointerUp(() => {
-      if (this.selectedMirror) {
-        this.selectedMirror = null;
+      if (this.isDraggingMirror) {
+        this.isDraggingMirror = false;
         if (this.beamResult.hitTarget && this.state === GameState.PLAYING) {
           this.setState(GameState.LEVEL_COMPLETE);
         }
@@ -137,8 +144,24 @@ export class Game {
         else if (this.state === GameState.PAUSED) this.setState(GameState.PLAYING);
       } else if (code === 'KeyR' && this.state === GameState.PLAYING) {
         this.loadLevel(this.levelManager.currentIndex);
+      } else if (code === 'Tab' && this.state === GameState.PLAYING) {
+        this._cycleMirror();
       }
     });
+  }
+
+  _cycleMirror() {
+    if (!this.currentLevel || this.currentLevel.mirrors.length === 0) return;
+    const mirrors = this.currentLevel.mirrors;
+    const idx = mirrors.indexOf(this.selectedMirror);
+    this.selectedMirror = mirrors[(idx + 1) % mirrors.length];
+  }
+
+  _setMirrorAngle(mirror, angle) {
+    const minAngle = mirror.minAngle ?? -Math.PI * 0.75;
+    const maxAngle = mirror.maxAngle ?? Math.PI * 0.75;
+    mirror.angle = Math.max(minAngle, Math.min(maxAngle, angle));
+    this._recalculateBeam();
   }
 
   _findNearestMirror(x, y, maxDist) {
@@ -172,6 +195,19 @@ export class Game {
 
   _update(dt) {
     this.renderer.update(dt);
+
+    if (this.state === GameState.PLAYING && this.selectedMirror && !this.isDraggingMirror) {
+      let dir = 0;
+      if (this.input.isKeyDown('ArrowLeft') || this.input.isKeyDown('ArrowUp')) dir -= 1;
+      if (this.input.isKeyDown('ArrowRight') || this.input.isKeyDown('ArrowDown')) dir += 1;
+
+      if (dir !== 0) {
+        this._setMirrorAngle(this.selectedMirror, this.selectedMirror.angle + dir * this.tiltSpeed * dt);
+        if (this.beamResult.hitTarget) {
+          this.setState(GameState.LEVEL_COMPLETE);
+        }
+      }
+    }
   }
 
   _render() {
