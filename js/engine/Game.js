@@ -7,6 +7,7 @@ export const GameState = {
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+  GAME_OVER: 'GAME_OVER',
 };
 
 /**
@@ -36,6 +37,8 @@ export class Game {
     this.isDraggingMirror = false;
     this._lastPointerAngle = 0;
     this.tiltSpeed = 1.8; // radians per second for keyboard tilting
+    this.timeRemaining = 45;
+    this.bonusFlashTimer = 0;
     this.beamResult = { rays: [], hitReceiverIndices: new Set(), allReceiversHit: false };
 
     this._lastTime = 0;
@@ -55,8 +58,11 @@ export class Game {
     this.currentLevel = this.levelManager.getLevel(index);
     this.selectedMirror = this.currentLevel.mirrors[0] || null;
     this.isDraggingMirror = false;
+    this.timeRemaining = this.currentLevel.timeLimit ?? 45;
+    this.bonusFlashTimer = 0;
     this.ui.levelIndicator.textContent = `Level ${index + 1}: ${this.currentLevel.name}`;
     this._recalculateBeam();
+    this._updateTimerUI();
   }
 
   setState(newState) {
@@ -82,6 +88,11 @@ export class Game {
         : 'All chambers illuminated! You mastered Cuckoo Catoptric.';
       btnPrimary.textContent = hasNext ? 'Next Level' : 'Play Again';
       overlay.classList.remove('hidden');
+    } else if (newState === GameState.GAME_OVER) {
+      overlayTitle.textContent = "Time's Up!";
+      overlaySubtitle.textContent = 'The cuckoo’s light faded before all solar receivers were activated.';
+      btnPrimary.textContent = 'Retry Level';
+      overlay.classList.remove('hidden');
     } else {
       overlay.classList.add('hidden');
       btnPause.textContent = 'Pause';
@@ -92,12 +103,15 @@ export class Game {
     this.ui.btnPrimary.addEventListener('click', () => {
       if (this.state === GameState.MENU || this.state === GameState.PAUSED) {
         this.setState(GameState.PLAYING);
-      } else if (this.state === GameState.LEVEL_COMPLETE) {
+      } else if (newState === GameState.LEVEL_COMPLETE) {
         if (this.levelManager.hasNextLevel()) {
           this.levelManager.nextLevel();
         } else {
           this.levelManager.resetToFirst();
         }
+        this.loadLevel(this.levelManager.currentIndex);
+        this.setState(GameState.PLAYING);
+      } else if (this.state === GameState.GAME_OVER) {
         this.loadLevel(this.levelManager.currentIndex);
         this.setState(GameState.PLAYING);
       }
@@ -188,9 +202,33 @@ export class Game {
     if (!this.currentLevel) return;
     const { emitter, mirrors, walls, receivers } = this.currentLevel;
     this.beamResult = traceSunlight(emitter, mirrors, walls, receivers);
+
+    let newlyActivated = 0;
     for (let i = 0; i < receivers.length; i++) {
-      receivers[i].active = this.beamResult.hitReceiverIndices.has(i);
+      const isHit = this.beamResult.hitReceiverIndices.has(i);
+      if (isHit && !receivers[i].rewarded) {
+        receivers[i].rewarded = true;
+        newlyActivated += 1;
+      }
+      receivers[i].active = isHit;
     }
+
+    if (newlyActivated > 0 && this.state === GameState.PLAYING) {
+      this.timeRemaining += newlyActivated * 5;
+      this.bonusFlashTimer = 1.0;
+      this._updateTimerUI();
+    }
+  }
+
+  _updateTimerUI() {
+    const el = this.ui.timerIndicator;
+    if (!el) return;
+    const secs = Math.max(0, Math.ceil(this.timeRemaining));
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    el.textContent = `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    el.classList.toggle('low', secs <= 10);
+    el.classList.toggle('bonus', this.bonusFlashTimer > 0);
   }
 
   _loop(timestamp) {
@@ -206,7 +244,23 @@ export class Game {
   _update(dt) {
     this.renderer.update(dt);
 
-    if (this.state === GameState.PLAYING && this.selectedMirror && !this.isDraggingMirror) {
+    if (this.state !== GameState.PLAYING) return;
+
+    // Countdown timer (pauses automatically when not PLAYING)
+    this.timeRemaining -= dt;
+    if (this.bonusFlashTimer > 0) {
+      this.bonusFlashTimer = Math.max(0, this.bonusFlashTimer - dt);
+    }
+    this._updateTimerUI();
+
+    if (this.timeRemaining <= 0) {
+      this.timeRemaining = 0;
+      this._updateTimerUI();
+      this.setState(GameState.GAME_OVER);
+      return;
+    }
+
+    if (this.selectedMirror && !this.isDraggingMirror) {
       let dir = 0;
       if (this.input.isKeyDown('ArrowLeft') || this.input.isKeyDown('ArrowUp')) dir -= 1;
       if (this.input.isKeyDown('ArrowRight') || this.input.isKeyDown('ArrowDown')) dir += 1;

@@ -14,6 +14,7 @@ function bootstrap() {
 
   const ui = {
     levelIndicator: document.getElementById('level-indicator'),
+    timerIndicator: document.getElementById('timer-indicator'),
     btnReset: document.getElementById('btn-reset'),
     btnPause: document.getElementById('btn-pause'),
     overlay: document.getElementById('overlay'),
