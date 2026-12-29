@@ -246,18 +246,26 @@ export class Game {
       this.timeRemaining += newlyActivated * 5;
       this.bonusFlashTimer = 1.0;
       this._updateTimerUI();
-      this._updateScoreUI();
+      this._updateScoreUI(true);
     }
     this._updateReceiverUI();
   }
 
-  _updateScoreUI() {
+  _updateScoreUI(animate = false) {
     if (this.ui.scoreIndicator) {
       this.ui.scoreIndicator.textContent = `Score: ${this.score}`;
+      if (animate) this._triggerPop(this.ui.scoreIndicator);
     }
     if (this.ui.comboIndicator) {
       this.ui.comboIndicator.textContent = `Combo: x${Math.max(1, this.combo)}`;
+      if (animate) this._triggerPop(this.ui.comboIndicator);
     }
+  }
+
+  _triggerPop(el) {
+    el.classList.remove('pop');
+    void el.offsetWidth; // Force reflow to restart animation
+    el.classList.add('pop');
   }
 
   _updateReceiverUI() {
