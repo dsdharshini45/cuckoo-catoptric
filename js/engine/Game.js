@@ -1,6 +1,7 @@
 import { Input } from './Input.js';
 import { Renderer } from './Renderer.js';
 import { traceSunlight } from './Physics.js';
+import { AudioManager } from './AudioManager.js';
 
 export const GameState = {
   MENU: 'MENU',
@@ -30,6 +31,7 @@ export class Game {
 
     this.input = new Input(canvas, this.width, this.height);
     this.renderer = new Renderer(this.ctx, this.width, this.height);
+    this.audio = new AudioManager();
 
     this.state = GameState.MENU;
     this.currentLevel = null;
@@ -93,6 +95,7 @@ export class Game {
       overlay.classList.remove('hidden');
       btnPause.textContent = 'Resume';
     } else if (newState === GameState.LEVEL_COMPLETE) {
+      this.audio.playLevelComplete();
       const hasNext = this.levelManager.hasNextLevel();
       if (hasNext) {
         overlayTitle.textContent = 'Chime Lit!';
@@ -117,6 +120,7 @@ export class Game {
 
   _bindUI() {
     this.ui.btnPrimary.addEventListener('click', () => {
+      this.audio.unlock();
       if (this.state === GameState.MENU || this.state === GameState.PAUSED) {
         this.setState(GameState.PLAYING);
       } else if (newState === GameState.LEVEL_COMPLETE) {
@@ -142,6 +146,38 @@ export class Game {
       this.loadLevel(this.levelManager.currentIndex);
       if (this.state !== GameState.MENU) this.setState(GameState.PLAYING);
     });
+
+    if (this.ui.btnMusicMute) {
+      this.ui.btnMusicMute.addEventListener('click', () => {
+        this.audio.unlock();
+        const next = !this.audio.musicMuted;
+        this.audio.setMusicMuted(next);
+        this.ui.btnMusicMute.textContent = next ? 'Music: Off' : 'Music: On';
+      });
+    }
+
+    if (this.ui.musicVolume) {
+      this.ui.musicVolume.addEventListener('input', (e) => {
+        this.audio.unlock();
+        this.audio.setMusicVolume(parseFloat(e.target.value));
+      });
+    }
+
+    if (this.ui.btnSfxMute) {
+      this.ui.btnSfxMute.addEventListener('click', () => {
+        this.audio.unlock();
+        const next = !this.audio.sfxMuted;
+        this.audio.setSfxMuted(next);
+        this.ui.btnSfxMute.textContent = next ? 'SFX: Off' : 'SFX: On';
+      });
+    }
+
+    if (this.ui.sfxVolume) {
+      this.ui.sfxVolume.addEventListener('input', (e) => {
+        this.audio.unlock();
+        this.audio.setSfxVolume(parseFloat(e.target.value));
+      });
+    }
   }
 
   _bindInput() {
@@ -197,7 +233,11 @@ export class Game {
   _setMirrorAngle(mirror, angle) {
     const minAngle = mirror.minAngle ?? -Math.PI * 0.75;
     const maxAngle = mirror.maxAngle ?? Math.PI * 0.75;
-    mirror.angle = Math.max(minAngle, Math.min(maxAngle, angle));
+    const clamped = Math.max(minAngle, Math.min(maxAngle, angle));
+    if (Math.abs(clamped - mirror.angle) > 0.01) {
+      this.audio.playReflect();
+    }
+    mirror.angle = clamped;
     this._recalculateBeam();
   }
 
@@ -241,6 +281,7 @@ export class Game {
     }
 
     if (newlyActivated > 0 && this.state === GameState.PLAYING) {
+      this.audio.playReceiverActivate();
       this.combo += newlyActivated;
       this.score += newlyActivated * 100 * this.combo;
       this.timeRemaining += newlyActivated * 5;

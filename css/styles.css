@@ -109,6 +109,18 @@ body {
   background-color: rgba(240, 180, 41, 0.08);
 }
 
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.vol-slider {
+  width: 56px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 #canvas-container {
   position: relative;
   flex: 1;

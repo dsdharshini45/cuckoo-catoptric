@@ -20,6 +20,12 @@
         <span id="receiver-indicator" class="badge">Receivers: 0/1</span>
       </div>
       <div class="hud-right">
+        <div class="audio-controls" aria-label="Audio Controls">
+          <button id="btn-music-mute" class="hud-btn" type="button" title="Toggle Music">Music: On</button>
+          <input id="music-volume" class="vol-slider" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Music Volume" />
+          <button id="btn-sfx-mute" class="hud-btn" type="button" title="Toggle Sound Effects">SFX: On</button>
+          <input id="sfx-volume" class="vol-slider" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="SFX Volume" />
+        </div>
         <button id="btn-reset" class="hud-btn" type="button" title="Reset Level (R)">Reset</button>
         <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">Pause</button>
       </div>
