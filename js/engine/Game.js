@@ -212,7 +212,7 @@ export class Game {
 
   _recalculateBeam() {
     if (!this.currentLevel) return;
-    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces, pendulums } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces, pendulums, gears } = this.currentLevel;
     this.beamResult = traceSunlight(
       emitter,
       mirrors,
@@ -221,7 +221,8 @@ export class Game {
       rayCount ?? 5,
       spreadWidth ?? 20,
       maxBounces ?? 6,
-      pendulums ?? []
+      pendulums ?? [],
+      gears ?? []
     );
 
     let newlyActivated = 0;
@@ -335,8 +336,9 @@ export class Game {
     this.renderer.clear();
     if (!this.currentLevel) return;
 
-    const { emitter, mirrors, walls, receivers, pendulums } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, pendulums, gears } = this.currentLevel;
     this.renderer.drawWalls(walls);
+    this.renderer.drawObstacleGears(gears);
     this.renderer.drawPendulums(pendulums);
     this.renderer.drawBeam(this.beamResult.rays);
     this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.allReceiversHit);

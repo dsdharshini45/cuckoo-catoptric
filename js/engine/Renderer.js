@@ -78,6 +78,22 @@ export class Renderer {
     }
   }
 
+  drawObstacleGears(gears) {
+    if (!gears || gears.length === 0) return;
+    const t = this.environment.time;
+    for (const g of gears) {
+      this.environment._drawGear(
+        this.ctx,
+        g.x,
+        g.y,
+        g.radius,
+        g.teeth ?? 12,
+        t * (g.speed ?? 0.5),
+        '#7c5329'
+      );
+    }
+  }
+
   drawMirrors(mirrors, selectedMirror, isAligned = false) {
     const ctx = this.ctx;
     for (const m of mirrors) {
