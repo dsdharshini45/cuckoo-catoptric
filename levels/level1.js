@@ -1,13 +1,18 @@
 export const level1 = {
-  name: 'The Morning Chime',
-  emitter: { x: 140, y: 270, angle: 0 },
+  name: 'Attic Awakening',
+  timeLimit: 60,
+  rayCount: 5,
+  spreadWidth: 22,
+  maxBounces: 6,
+  objective: 'Tutorial: Drag a reflector (or use ←/→ & Tab) to bounce sunlight into both solar receivers.',
+  emitter: { x: 130, y: 270, angle: 0 },
   receivers: [
-    { x: 480, y: 110, radius: 22 },
+    { x: 420, y: 120, radius: 26 },
+    { x: 760, y: 390, radius: 26 },
   ],
   mirrors: [
-    { x: 480, y: 270, length: 130, angle: -0.45, type: 'parabolic', curvature: 0.004 },
+    { x: 420, y: 270, length: 140, angle: -0.5, type: 'parabolic', curvature: 0.0035 },
+    { x: 700, y: 210, length: 140, angle: 0.5, type: 'parabolic', curvature: 0.0035 },
   ],
-  walls: [
-    { x1: 300, y1: 60, x2: 300, y2: 190 },
-  ],
+  walls: [],
 };

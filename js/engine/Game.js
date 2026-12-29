@@ -64,8 +64,12 @@ export class Game {
     this.bonusFlashTimer = 0;
     this.ui.levelIndicator.textContent = `Level ${index + 1}: ${this.currentLevel.name}`;
     if (this.ui.objectiveText) {
-      const count = this.currentLevel.receivers.length;
-      this.ui.objectiveText.textContent = `Objective: Reflect sunlight into ${count === 1 ? 'the solar receiver' : `all ${count} solar receivers`}`;
+      if (this.currentLevel.objective) {
+        this.ui.objectiveText.textContent = this.currentLevel.objective;
+      } else {
+        const count = this.currentLevel.receivers.length;
+        this.ui.objectiveText.textContent = `Objective: Reflect sunlight into ${count === 1 ? 'the solar receiver' : `all ${count} solar receivers`}`;
+      }
     }
     this._recalculateBeam();
     this._updateTimerUI();
