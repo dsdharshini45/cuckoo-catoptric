@@ -212,7 +212,7 @@ export class Game {
 
   _recalculateBeam() {
     if (!this.currentLevel) return;
-    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces, pendulums } = this.currentLevel;
     this.beamResult = traceSunlight(
       emitter,
       mirrors,
@@ -220,7 +220,8 @@ export class Game {
       receivers,
       rayCount ?? 5,
       spreadWidth ?? 20,
-      maxBounces ?? 6
+      maxBounces ?? 6,
+      pendulums ?? []
     );
 
     let newlyActivated = 0;
@@ -300,6 +301,22 @@ export class Game {
       return;
     }
 
+    // Update swinging pendulums if present
+    const pendulums = this.currentLevel?.pendulums;
+    if (pendulums && pendulums.length > 0) {
+      const t = this.renderer.environment.time;
+      for (const p of pendulums) {
+        const angle = p.maxAngle * Math.sin(t * p.speed + (p.phase ?? 0));
+        p.bobX = p.pivotX + Math.sin(angle) * p.length;
+        p.bobY = p.pivotY + Math.cos(angle) * p.length;
+      }
+      this._recalculateBeam();
+      if (this.beamResult.allReceiversHit) {
+        this.setState(GameState.LEVEL_COMPLETE);
+        return;
+      }
+    }
+
     if (this.selectedMirror && !this.isDraggingMirror) {
       let dir = 0;
       if (this.input.isKeyDown('ArrowLeft') || this.input.isKeyDown('ArrowUp')) dir -= 1;
@@ -318,8 +335,9 @@ export class Game {
     this.renderer.clear();
     if (!this.currentLevel) return;
 
-    const { emitter, mirrors, walls, receivers } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, pendulums } = this.currentLevel;
     this.renderer.drawWalls(walls);
+    this.renderer.drawPendulums(pendulums);
     this.renderer.drawBeam(this.beamResult.rays);
     this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.allReceiversHit);
     this.renderer.drawEmitter(emitter);

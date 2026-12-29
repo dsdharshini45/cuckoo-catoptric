@@ -45,6 +45,39 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawPendulums(pendulums) {
+    if (!pendulums || pendulums.length === 0) return;
+    const ctx = this.ctx;
+
+    for (const p of pendulums) {
+      if (p.bobX === undefined || p.bobY === undefined) continue;
+      ctx.save();
+      // Rod
+      ctx.strokeStyle = '#8a6238';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.pivotX, p.pivotY);
+      ctx.lineTo(p.bobX, p.bobY);
+      ctx.stroke();
+
+      // Pivot
+      ctx.fillStyle = '#d4a359';
+      ctx.beginPath();
+      ctx.arc(p.pivotX, p.pivotY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Heavy brass bob
+      ctx.fillStyle = '#7c5329';
+      ctx.beginPath();
+      ctx.arc(p.bobX, p.bobY, p.bobRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#b08446';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   drawMirrors(mirrors, selectedMirror, isAligned = false) {
     const ctx = this.ctx;
     for (const m of mirrors) {
