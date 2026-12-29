@@ -103,7 +103,7 @@ export class Game {
 
     if (newState === GameState.MENU) {
       overlayTitle.textContent = 'G0817 : Cuckoo Catoptric';
-      overlaySubtitle.textContent = 'Align parabolic reflectors to guide sunlight into every solar receiver.';
+      overlaySubtitle.textContent = `Align parabolic reflectors to guide sunlight into every solar receiver. (High Score: ${this.levelManager.highScore})`;
       addBtn('Play', 'primary-btn', () => {
         this.score = 0;
         this.combo = 0;
@@ -129,15 +129,30 @@ export class Game {
       overlay.classList.remove('hidden');
     } else if (newState === GameState.LEVEL_SELECT) {
       overlayTitle.textContent = 'Select Level';
-      overlaySubtitle.textContent = 'Choose any of the 5 clockwork chambers:';
+      overlaySubtitle.textContent = 'Choose any unlocked clockwork chamber:';
       for (let i = 0; i < this.levelManager.totalLevels; i++) {
         const lvl = this.levelManager.levels[i];
-        addBtn(`Level ${i + 1}: ${lvl.name}`, 'secondary-btn', () => {
-          this.score = 0;
-          this.combo = 0;
-          this.loadLevel(i);
-          this.setState(GameState.LEVEL_INTRO);
-        });
+        const unlocked = this.levelManager.isLevelUnlocked(i);
+        const completed = this.levelManager.isLevelCompleted(i);
+        const status = completed ? ' ✓' : unlocked ? '' : ' 🔒';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'secondary-btn';
+        btn.textContent = `Level ${i + 1}: ${lvl.name}${status}`;
+        btn.disabled = !unlocked;
+        if (!unlocked) {
+          btn.style.opacity = '0.45';
+          btn.style.cursor = 'not-allowed';
+        } else {
+          btn.addEventListener('click', () => {
+            this.audio.unlock();
+            this.score = 0;
+            this.combo = 0;
+            this.loadLevel(i);
+            this.setState(GameState.LEVEL_INTRO);
+          });
+        }
+        overlayActions.appendChild(btn);
       }
       addBtn('Back to Menu', 'primary-btn', () => this.setState(GameState.MENU));
       overlay.classList.remove('hidden');
@@ -187,6 +202,7 @@ export class Game {
       btnPause.textContent = 'Resume';
     } else if (newState === GameState.LEVEL_COMPLETE) {
       this.audio.playLevelComplete();
+      this.levelManager.completeLevel(this.levelManager.currentIndex, this.score);
       const hasNext = this.levelManager.hasNextLevel();
       if (hasNext) {
         overlayTitle.textContent = 'Chime Lit!';
