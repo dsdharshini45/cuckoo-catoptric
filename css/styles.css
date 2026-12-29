@@ -98,7 +98,8 @@ body {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  padding: 0.35rem 0.8rem;
+  padding: 0.4rem 0.85rem;
+  min-height: 36px;
   font-size: 0.85rem;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -141,6 +142,7 @@ body {
   border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   cursor: crosshair;
+  touch-action: none;
 }
 
 .overlay {
@@ -232,4 +234,33 @@ body {
 
 .controls-text {
   color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  #hud {
+    padding: 0.45rem 0.75rem;
+    gap: 0.4rem;
+  }
+
+  .game-title {
+    font-size: 0.9rem;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.45rem;
+  }
+
+  .vol-slider {
+    width: 44px;
+  }
+
+  #canvas-container {
+    padding: 0.4rem;
+  }
+
+  #controls-bar {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+  }
 }

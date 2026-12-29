@@ -183,7 +183,7 @@ export class Game {
   _bindInput() {
     this.input.onPointerDown((x, y) => {
       if (this.state !== GameState.PLAYING || !this.currentLevel) return;
-      const hit = this._findNearestMirror(x, y, 60);
+      const hit = this._findNearestMirror(x, y, 75);
       if (hit) {
         this.selectedMirror = hit;
         this.isDraggingMirror = true;
