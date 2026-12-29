@@ -5,6 +5,10 @@ import { AudioManager } from './AudioManager.js';
 
 export const GameState = {
   MENU: 'MENU',
+  INSTRUCTIONS: 'INSTRUCTIONS',
+  LEVEL_SELECT: 'LEVEL_SELECT',
+  SETTINGS: 'SETTINGS',
+  LEVEL_INTRO: 'LEVEL_INTRO',
   PLAYING: 'PLAYING',
   PAUSED: 'PAUSED',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
@@ -81,17 +85,104 @@ export class Game {
 
   setState(newState) {
     this.state = newState;
-    const { overlay, overlayTitle, overlaySubtitle, btnPrimary, btnPause } = this.ui;
+    const { overlay, overlayTitle, overlaySubtitle, overlayBody, overlayActions, btnPause } = this.ui;
+    overlayBody.innerHTML = '';
+    overlayActions.innerHTML = '';
+
+    const addBtn = (label, className, onClick) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = className;
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        this.audio.unlock();
+        onClick();
+      });
+      overlayActions.appendChild(btn);
+    };
 
     if (newState === GameState.MENU) {
       overlayTitle.textContent = 'G0817 : Cuckoo Catoptric';
-      overlaySubtitle.textContent = 'Click and drag near a mirror to rotate it. Guide the light beam to the chime.';
-      btnPrimary.textContent = 'Start Game';
+      overlaySubtitle.textContent = 'Align parabolic reflectors to guide sunlight into every solar receiver.';
+      addBtn('Play', 'primary-btn', () => {
+        this.score = 0;
+        this.combo = 0;
+        this.loadLevel(0);
+        this.setState(GameState.LEVEL_INTRO);
+      });
+      addBtn('Level Select', 'secondary-btn', () => this.setState(GameState.LEVEL_SELECT));
+      addBtn('Instructions', 'secondary-btn', () => this.setState(GameState.INSTRUCTIONS));
+      addBtn('Settings', 'secondary-btn', () => this.setState(GameState.SETTINGS));
+      overlay.classList.remove('hidden');
+    } else if (newState === GameState.INSTRUCTIONS) {
+      overlayTitle.textContent = 'How to Play';
+      overlaySubtitle.textContent = 'Master the clockmaker’s catoptric machine:';
+      overlayBody.innerHTML = `
+        <ul>
+          <li><strong>Sunlight Reflection:</strong> Drag any reflector (or use <strong>←/→</strong> & <strong>Tab</strong>) to tilt and bounce sunlight.</li>
+          <li><strong>Receiver Activation:</strong> Only <em>reflected</em> sunlight activates solar receivers.</li>
+          <li><strong>Combos & Bonus Time:</strong> Activating receivers builds your combo multiplier (100 × combo) and grants +5s bonus time.</li>
+          <li><strong>Obstacles:</strong> Watch out for swinging pendulums, rotating gears, and moving cuckoo weights that block light paths.</li>
+        </ul>
+      `;
+      addBtn('Back to Menu', 'primary-btn', () => this.setState(GameState.MENU));
+      overlay.classList.remove('hidden');
+    } else if (newState === GameState.LEVEL_SELECT) {
+      overlayTitle.textContent = 'Select Level';
+      overlaySubtitle.textContent = 'Choose any of the 5 clockwork chambers:';
+      for (let i = 0; i < this.levelManager.totalLevels; i++) {
+        const lvl = this.levelManager.levels[i];
+        addBtn(`Level ${i + 1}: ${lvl.name}`, 'secondary-btn', () => {
+          this.score = 0;
+          this.combo = 0;
+          this.loadLevel(i);
+          this.setState(GameState.LEVEL_INTRO);
+        });
+      }
+      addBtn('Back to Menu', 'primary-btn', () => this.setState(GameState.MENU));
+      overlay.classList.remove('hidden');
+    } else if (newState === GameState.SETTINGS) {
+      overlayTitle.textContent = 'Settings';
+      overlaySubtitle.textContent = 'Adjust music and sound effects:';
+      overlayBody.innerHTML = `
+        <p style="margin-bottom:0.5rem;">Use the <strong>Music</strong> and <strong>SFX</strong> controls in the top-right HUD at any time to mute or adjust volume.</p>
+      `;
+      addBtn(this.audio.musicMuted ? 'Unmute Music' : 'Mute Music', 'secondary-btn', () => {
+        const next = !this.audio.musicMuted;
+        this.audio.setMusicMuted(next);
+        if (this.ui.btnMusicMute) this.ui.btnMusicMute.textContent = next ? 'Music: Off' : 'Music: On';
+        this.setState(GameState.SETTINGS);
+      });
+      addBtn(this.audio.sfxMuted ? 'Unmute SFX' : 'Mute SFX', 'secondary-btn', () => {
+        const next = !this.audio.sfxMuted;
+        this.audio.setSfxMuted(next);
+        if (this.ui.btnSfxMute) this.ui.btnSfxMute.textContent = next ? 'SFX: Off' : 'SFX: On';
+        this.setState(GameState.SETTINGS);
+      });
+      addBtn('Back to Menu', 'primary-btn', () => this.setState(GameState.MENU));
+      overlay.classList.remove('hidden');
+    } else if (newState === GameState.LEVEL_INTRO) {
+      const idx = this.levelManager.currentIndex + 1;
+      overlayTitle.textContent = `Level ${idx}: ${this.currentLevel.name}`;
+      overlaySubtitle.textContent = this.currentLevel.objective || 'Reflect sunlight into all solar receivers.';
+      overlayBody.innerHTML = `
+        <ul>
+          <li><strong>Controls:</strong> Drag mirror or use <strong>←/→</strong> to tilt • <strong>Tab</strong> to switch</li>
+          <li><strong>Time Limit:</strong> ${this.currentLevel.timeLimit ?? 45}s</li>
+        </ul>
+      `;
+      addBtn('Begin Level', 'primary-btn', () => this.setState(GameState.PLAYING));
+      addBtn('Main Menu', 'secondary-btn', () => this.setState(GameState.MENU));
       overlay.classList.remove('hidden');
     } else if (newState === GameState.PAUSED) {
       overlayTitle.textContent = 'Paused';
       overlaySubtitle.textContent = 'Take a breath. The cuckoo awaits.';
-      btnPrimary.textContent = 'Resume';
+      addBtn('Resume', 'primary-btn', () => this.setState(GameState.PLAYING));
+      addBtn('Restart Level', 'secondary-btn', () => {
+        this.loadLevel(this.levelManager.currentIndex);
+        this.setState(GameState.PLAYING);
+      });
+      addBtn('Main Menu', 'secondary-btn', () => this.setState(GameState.MENU));
       overlay.classList.remove('hidden');
       btnPause.textContent = 'Resume';
     } else if (newState === GameState.LEVEL_COMPLETE) {
@@ -100,17 +191,33 @@ export class Game {
       if (hasNext) {
         overlayTitle.textContent = 'Chime Lit!';
         overlaySubtitle.textContent = 'The cuckoo sings! Ready for the next chamber?';
-        btnPrimary.textContent = 'Next Level';
+        addBtn('Next Level', 'primary-btn', () => {
+          this.levelManager.nextLevel();
+          this.loadLevel(this.levelManager.currentIndex);
+          this.setState(GameState.LEVEL_INTRO);
+        });
       } else {
         overlayTitle.textContent = 'Grandmaster of Catoptrics!';
         overlaySubtitle.textContent = `All 5 chambers illuminated! Final Score: ${this.score} • The Great Clock chimes in harmony.`;
-        btnPrimary.textContent = 'Play Again';
+        addBtn('Play Again', 'primary-btn', () => {
+          this.score = 0;
+          this.combo = 0;
+          this.levelManager.resetToFirst();
+          this.loadLevel(0);
+          this.setState(GameState.LEVEL_INTRO);
+        });
       }
+      addBtn('Main Menu', 'secondary-btn', () => this.setState(GameState.MENU));
       overlay.classList.remove('hidden');
     } else if (newState === GameState.GAME_OVER) {
       overlayTitle.textContent = "Time's Up!";
       overlaySubtitle.textContent = 'The cuckoo’s light faded before all solar receivers were activated.';
-      btnPrimary.textContent = 'Retry Level';
+      addBtn('Retry Level', 'primary-btn', () => {
+        this.combo = 0;
+        this.loadLevel(this.levelManager.currentIndex);
+        this.setState(GameState.PLAYING);
+      });
+      addBtn('Main Menu', 'secondary-btn', () => this.setState(GameState.MENU));
       overlay.classList.remove('hidden');
     } else {
       overlay.classList.add('hidden');
@@ -119,24 +226,6 @@ export class Game {
   }
 
   _bindUI() {
-    this.ui.btnPrimary.addEventListener('click', () => {
-      this.audio.unlock();
-      if (this.state === GameState.MENU || this.state === GameState.PAUSED) {
-        this.setState(GameState.PLAYING);
-      } else if (newState === GameState.LEVEL_COMPLETE) {
-        if (this.levelManager.hasNextLevel()) {
-          this.levelManager.nextLevel();
-        } else {
-          this.levelManager.resetToFirst();
-        }
-        this.loadLevel(this.levelManager.currentIndex);
-        this.setState(GameState.PLAYING);
-      } else if (this.state === GameState.GAME_OVER) {
-        this.loadLevel(this.levelManager.currentIndex);
-        this.setState(GameState.PLAYING);
-      }
-    });
-
     this.ui.btnPause.addEventListener('click', () => {
       if (this.state === GameState.PLAYING) this.setState(GameState.PAUSED);
       else if (this.state === GameState.PAUSED) this.setState(GameState.PLAYING);

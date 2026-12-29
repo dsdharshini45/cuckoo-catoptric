@@ -28,6 +28,8 @@ function bootstrap() {
     overlay: document.getElementById('overlay'),
     overlayTitle: document.getElementById('overlay-title'),
     overlaySubtitle: document.getElementById('overlay-subtitle'),
+    overlayBody: document.getElementById('overlay-body'),
+    overlayActions: document.getElementById('overlay-actions'),
     btnPrimary: document.getElementById('btn-primary'),
   };
 

@@ -189,8 +189,56 @@ body {
 .overlay-card p {
   font-size: 0.95rem;
   color: var(--text-muted);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
   line-height: 1.5;
+}
+
+.overlay-body {
+  text-align: left;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  margin-bottom: 1.25rem;
+  line-height: 1.55;
+}
+
+.overlay-body:empty {
+  display: none;
+}
+
+.overlay-body ul {
+  padding-left: 1.2rem;
+  margin-top: 0.4rem;
+}
+
+.overlay-body li {
+  margin-bottom: 0.35rem;
+  color: var(--text-muted);
+}
+
+.overlay-body strong {
+  color: var(--accent);
+}
+
+.overlay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.secondary-btn {
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.55rem 1.25rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  border-color: var(--accent);
+  background-color: rgba(240, 180, 41, 0.08);
 }
 
 .primary-btn {
