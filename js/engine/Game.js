@@ -212,7 +212,7 @@ export class Game {
 
   _recalculateBeam() {
     if (!this.currentLevel) return;
-    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces, pendulums, gears } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, rayCount, spreadWidth, maxBounces, pendulums, gears, weights } = this.currentLevel;
     this.beamResult = traceSunlight(
       emitter,
       mirrors,
@@ -222,7 +222,8 @@ export class Game {
       spreadWidth ?? 20,
       maxBounces ?? 6,
       pendulums ?? [],
-      gears ?? []
+      gears ?? [],
+      weights ?? []
     );
 
     let newlyActivated = 0;
@@ -302,15 +303,29 @@ export class Game {
       return;
     }
 
-    // Update swinging pendulums if present
+    // Update swinging pendulums and moving cuckoo weights if present
     const pendulums = this.currentLevel?.pendulums;
+    const weights = this.currentLevel?.weights;
+    let hasDynamicObstacles = false;
+    const t = this.renderer.environment.time;
+
     if (pendulums && pendulums.length > 0) {
-      const t = this.renderer.environment.time;
+      hasDynamicObstacles = true;
       for (const p of pendulums) {
         const angle = p.maxAngle * Math.sin(t * p.speed + (p.phase ?? 0));
         p.bobX = p.pivotX + Math.sin(angle) * p.length;
         p.bobY = p.pivotY + Math.cos(angle) * p.length;
       }
+    }
+
+    if (weights && weights.length > 0) {
+      hasDynamicObstacles = true;
+      for (const w of weights) {
+        w.currentY = w.baseY + w.amplitude * Math.sin(t * w.speed + (w.phase ?? 0));
+      }
+    }
+
+    if (hasDynamicObstacles) {
       this._recalculateBeam();
       if (this.beamResult.allReceiversHit) {
         this.setState(GameState.LEVEL_COMPLETE);
@@ -336,9 +351,10 @@ export class Game {
     this.renderer.clear();
     if (!this.currentLevel) return;
 
-    const { emitter, mirrors, walls, receivers, pendulums, gears } = this.currentLevel;
+    const { emitter, mirrors, walls, receivers, pendulums, gears, weights } = this.currentLevel;
     this.renderer.drawWalls(walls);
     this.renderer.drawObstacleGears(gears);
+    this.renderer.drawCuckooWeights(weights);
     this.renderer.drawPendulums(pendulums);
     this.renderer.drawBeam(this.beamResult.rays);
     this.renderer.drawMirrors(mirrors, this.selectedMirror, this.beamResult.allReceiversHit);

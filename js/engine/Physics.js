@@ -103,7 +103,7 @@ export function getReflectorSegments(mirror) {
  * Requires at least one reflection (bounce > 0) to activate a receiver,
  * preventing false detection from direct unreflected sunlight.
  */
-function traceSingleRay(ox, oy, angle, reflectorSegments, walls, pendulums, gears, receivers, maxBounces) {
+function traceSingleRay(ox, oy, angle, reflectorSegments, walls, pendulums, gears, weights, receivers, maxBounces) {
   const points = [{ x: ox, y: oy }];
   let px = ox;
   let py = oy;
@@ -147,6 +147,26 @@ function traceSingleRay(ox, oy, angle, reflectorSegments, walls, pendulums, gear
       }
     }
 
+    for (const w of weights) {
+      if (w.currentY === undefined) continue;
+      const hw = w.width / 2;
+      const hh = w.height / 2;
+      const x1 = w.x - hw, x2 = w.x + hw;
+      const y1 = w.currentY - hh, y2 = w.currentY + hh;
+      const edges = [
+        [x1, y1, x2, y1],
+        [x2, y1, x2, y2],
+        [x2, y2, x1, y2],
+        [x1, y2, x1, y1],
+      ];
+      for (const [ax, ay, bx, by] of edges) {
+        const hit = intersectRaySegment(px, py, dx, dy, ax, ay, bx, by);
+        if (hit && hit.t < closest.t) {
+          closest = { ...hit, type: 'wall', index: -1 };
+        }
+      }
+    }
+
     for (const seg of reflectorSegments) {
       const hit = intersectRaySegment(px, py, dx, dy, seg.x1, seg.y1, seg.x2, seg.y2);
       if (hit && hit.t < closest.t) {
@@ -180,7 +200,7 @@ function traceSingleRay(ox, oy, angle, reflectorSegments, walls, pendulums, gear
  * Traces a bundle of realistic 2D sunlight rays from the emitter.
  * Pre-computes reflector segments once per call for optimal performance.
  */
-export function traceSunlight(emitter, mirrors, walls, receivers, rayCount = 5, spreadWidth = 20, maxBounces = 6, pendulums = [], gears = []) {
+export function traceSunlight(emitter, mirrors, walls, receivers, rayCount = 5, spreadWidth = 20, maxBounces = 6, pendulums = [], gears = [], weights = []) {
   const reflectorSegments = [];
   for (const m of mirrors) {
     reflectorSegments.push(...getReflectorSegments(m));
@@ -195,7 +215,7 @@ export function traceSunlight(emitter, mirrors, walls, receivers, rayCount = 5, 
     const offset = rayCount === 1 ? 0 : ((i / (rayCount - 1)) - 0.5) * spreadWidth;
     const ox = emitter.x + perpX * offset;
     const oy = emitter.y + perpY * offset;
-    const res = traceSingleRay(ox, oy, emitter.angle, reflectorSegments, walls, pendulums, gears, receivers, maxBounces);
+    const res = traceSingleRay(ox, oy, emitter.angle, reflectorSegments, walls, pendulums, gears, weights, receivers, maxBounces);
     rays.push(res.points);
     for (const idx of res.hitReceiverIndices) {
       hitReceiverIndices.add(idx);

@@ -94,6 +94,47 @@ export class Renderer {
     }
   }
 
+  drawCuckooWeights(weights) {
+    if (!weights || weights.length === 0) return;
+    const ctx = this.ctx;
+    const pulse = 0.5 + 0.5 * Math.sin(this.environment.time * 6);
+
+    for (const w of weights) {
+      if (w.currentY === undefined) continue;
+      const hw = w.width / 2;
+      const hh = w.height / 2;
+
+      ctx.save();
+      // Dashed travel-path warning indicator
+      ctx.strokeStyle = 'rgba(240, 180, 41, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.baseY - w.amplitude);
+      ctx.lineTo(w.x, w.baseY + w.amplitude);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Chain from top
+      ctx.strokeStyle = '#8a6238';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w.x, 26);
+      ctx.lineTo(w.x, w.currentY - hh);
+      ctx.stroke();
+
+      // Weight body
+      ctx.fillStyle = '#4a3222';
+      ctx.fillRect(w.x - hw, w.currentY - hh, w.width, w.height);
+
+      // Pulsing amber warning border
+      ctx.strokeStyle = `rgba(240, 180, 41, ${0.45 + 0.4 * pulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(w.x - hw, w.currentY - hh, w.width, w.height);
+      ctx.restore();
+    }
+  }
+
   drawMirrors(mirrors, selectedMirror, isAligned = false) {
     const ctx = this.ctx;
     for (const m of mirrors) {
