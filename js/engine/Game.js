@@ -39,6 +39,8 @@ export class Game {
     this.tiltSpeed = 1.8; // radians per second for keyboard tilting
     this.timeRemaining = 45;
     this.bonusFlashTimer = 0;
+    this.score = 0;
+    this.combo = 0;
     this.beamResult = { rays: [], hitReceiverIndices: new Set(), allReceiversHit: false };
 
     this._lastTime = 0;
@@ -61,8 +63,14 @@ export class Game {
     this.timeRemaining = this.currentLevel.timeLimit ?? 45;
     this.bonusFlashTimer = 0;
     this.ui.levelIndicator.textContent = `Level ${index + 1}: ${this.currentLevel.name}`;
+    if (this.ui.objectiveText) {
+      const count = this.currentLevel.receivers.length;
+      this.ui.objectiveText.textContent = `Objective: Reflect sunlight into ${count === 1 ? 'the solar receiver' : `all ${count} solar receivers`}`;
+    }
     this._recalculateBeam();
     this._updateTimerUI();
+    this._updateScoreUI();
+    this._updateReceiverUI();
   }
 
   setState(newState) {
@@ -214,10 +222,30 @@ export class Game {
     }
 
     if (newlyActivated > 0 && this.state === GameState.PLAYING) {
+      this.combo += newlyActivated;
+      this.score += newlyActivated * 100 * this.combo;
       this.timeRemaining += newlyActivated * 5;
       this.bonusFlashTimer = 1.0;
       this._updateTimerUI();
+      this._updateScoreUI();
     }
+    this._updateReceiverUI();
+  }
+
+  _updateScoreUI() {
+    if (this.ui.scoreIndicator) {
+      this.ui.scoreIndicator.textContent = `Score: ${this.score}`;
+    }
+    if (this.ui.comboIndicator) {
+      this.ui.comboIndicator.textContent = `Combo: x${Math.max(1, this.combo)}`;
+    }
+  }
+
+  _updateReceiverUI() {
+    if (!this.ui.receiverIndicator || !this.currentLevel) return;
+    const total = this.currentLevel.receivers.length;
+    const active = this.beamResult.hitReceiverIndices.size;
+    this.ui.receiverIndicator.textContent = `Receivers: ${active}/${total}`;
   }
 
   _updateTimerUI() {

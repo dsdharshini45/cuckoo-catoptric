@@ -15,6 +15,10 @@ function bootstrap() {
   const ui = {
     levelIndicator: document.getElementById('level-indicator'),
     timerIndicator: document.getElementById('timer-indicator'),
+    scoreIndicator: document.getElementById('score-indicator'),
+    comboIndicator: document.getElementById('combo-indicator'),
+    receiverIndicator: document.getElementById('receiver-indicator'),
+    objectiveText: document.getElementById('objective-text'),
     btnReset: document.getElementById('btn-reset'),
     btnPause: document.getElementById('btn-pause'),
     overlay: document.getElementById('overlay'),

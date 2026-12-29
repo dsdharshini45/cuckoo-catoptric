@@ -43,10 +43,12 @@ body {
 }
 
 .hud-left,
+.hud-center,
 .hud-right {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
+  flex-wrap: wrap;
 }
 
 .game-title {
@@ -176,4 +178,27 @@ body {
 
 .primary-btn:active {
   transform: scale(0.98);
+}
+
+#controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 1.25rem;
+  background-color: var(--surface-color);
+  border-top: 1px solid var(--border-color);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.objective-text {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.controls-text {
+  color: var(--text-muted);
 }

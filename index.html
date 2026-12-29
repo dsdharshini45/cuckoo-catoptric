@@ -14,6 +14,11 @@
         <span id="level-indicator" class="badge">Level 1</span>
         <span id="timer-indicator" class="badge timer-badge">00:45</span>
       </div>
+      <div class="hud-center">
+        <span id="score-indicator" class="badge">Score: 0</span>
+        <span id="combo-indicator" class="badge">Combo: x1</span>
+        <span id="receiver-indicator" class="badge">Receivers: 0/1</span>
+      </div>
       <div class="hud-right">
         <button id="btn-reset" class="hud-btn" type="button" title="Reset Level (R)">Reset</button>
         <button id="btn-pause" class="hud-btn" type="button" title="Pause (P)">Pause</button>
@@ -33,6 +38,11 @@
         </div>
       </div>
     </main>
+
+    <footer id="controls-bar" aria-label="Controls and Objective">
+      <span id="objective-text" class="objective-text">Objective: Reflect sunlight into all solar receivers</span>
+      <span class="controls-text">Drag mirror or ←/→ to tilt • Tab switch • P Pause • R Reset</span>
+    </footer>
   </div>
 
   <script type="module" src="js/main.js"></script>
