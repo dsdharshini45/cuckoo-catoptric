@@ -94,11 +94,15 @@ export class Game {
       btnPause.textContent = 'Resume';
     } else if (newState === GameState.LEVEL_COMPLETE) {
       const hasNext = this.levelManager.hasNextLevel();
-      overlayTitle.textContent = 'Chime Lit!';
-      overlaySubtitle.textContent = hasNext
-        ? 'The cuckoo sings! Ready for the next chamber?'
-        : 'All chambers illuminated! You mastered Cuckoo Catoptric.';
-      btnPrimary.textContent = hasNext ? 'Next Level' : 'Play Again';
+      if (hasNext) {
+        overlayTitle.textContent = 'Chime Lit!';
+        overlaySubtitle.textContent = 'The cuckoo sings! Ready for the next chamber?';
+        btnPrimary.textContent = 'Next Level';
+      } else {
+        overlayTitle.textContent = 'Grandmaster of Catoptrics!';
+        overlaySubtitle.textContent = `All 5 chambers illuminated! Final Score: ${this.score} • The Great Clock chimes in harmony.`;
+        btnPrimary.textContent = 'Play Again';
+      }
       overlay.classList.remove('hidden');
     } else if (newState === GameState.GAME_OVER) {
       overlayTitle.textContent = "Time's Up!";
