@@ -1,0 +1,30 @@
+import { Game } from './engine/Game.js';
+import { LevelManager } from './levels/LevelManager.js';
+
+/**
+ * Application entry point.
+ * Waits for DOMContentLoaded, wires UI elements, and initializes the game.
+ */
+function bootstrap() {
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas) {
+    console.error('Game canvas element #game-canvas not found.');
+    return;
+  }
+
+  const ui = {
+    levelIndicator: document.getElementById('level-indicator'),
+    btnReset: document.getElementById('btn-reset'),
+    btnPause: document.getElementById('btn-pause'),
+    overlay: document.getElementById('overlay'),
+    overlayTitle: document.getElementById('overlay-title'),
+    overlaySubtitle: document.getElementById('overlay-subtitle'),
+    btnPrimary: document.getElementById('btn-primary'),
+  };
+
+  const levelManager = new LevelManager();
+  const game = new Game(canvas, levelManager, ui);
+  game.init();
+}
+
+window.addEventListener('DOMContentLoaded', bootstrap);
